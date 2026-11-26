@@ -98,59 +98,59 @@ src/
 
 ### Authentication
 
-| Method | Endpoint | Access | Description |
-| :--- | :--- | :--- | :--- |
-| `POST` | `/auth/register` | Public | Register a new user |
-| `POST` | `/auth/login` | Public | Authenticate a user and return a JWT |
+| Method | Endpoint         | Access | Description                          |
+|:-------|:-----------------|:-------|:-------------------------------------|
+| `POST` | `/auth/register` | Public | Register a new user                  |
+| `POST` | `/auth/login`    | Public | Authenticate a user and return a JWT |
 
 ### Teams
 
-| Method | Endpoint | Access | Description |
-| :--- | :--- | :--- | :--- |
-| `GET` | `/teams` | Public | List all teams |
-| `GET` | `/teams/:id` | Public | Retrieve a team by ID |
-| `POST` | `/teams` | Admin / Coach | Create a new team |
-| `PUT` | `/teams/:id` | Admin / Coach | Update an existing team |
-| `DELETE` | `/teams/:id` | Admin / Coach | Delete a team |
+| Method   | Endpoint     | Access        | Description             |
+|:---------|:-------------|:--------------|:------------------------|
+| `GET`    | `/teams`     | Public        | List all teams          |
+| `GET`    | `/teams/:id` | Public        | Retrieve a team by ID   |
+| `POST`   | `/teams`     | Admin / Coach | Create a new team       |
+| `PUT`    | `/teams/:id` | Admin / Coach | Update an existing team |
+| `DELETE` | `/teams/:id` | Admin / Coach | Delete a team           |
 
 ### Players
 
-| Method | Endpoint | Access | Description |
-| :--- | :--- | :--- | :--- |
-| `GET` | `/players` | Public | List all players |
-| `GET` | `/players/:id` | Public | Retrieve a player by ID |
-| `GET` | `/teams/:teamId/players` | Public | List players belonging to a team |
-| `POST` | `/players` | Admin / Coach | Create a new player |
-| `PUT` | `/players/:id` | Admin / Coach | Update an existing player |
-| `DELETE` | `/players/:id` | Admin / Coach | Delete a player |
+| Method   | Endpoint                 | Access        | Description                      |
+|:---------|:-------------------------|:--------------|:---------------------------------|
+| `GET`    | `/players`               | Public        | List all players                 |
+| `GET`    | `/players/:id`           | Public        | Retrieve a player by ID          |
+| `GET`    | `/teams/:teamId/players` | Public        | List players belonging to a team |
+| `POST`   | `/players`               | Admin / Coach | Create a new player              |
+| `PUT`    | `/players/:id`           | Admin / Coach | Update an existing player        |
+| `DELETE` | `/players/:id`           | Admin / Coach | Delete a player                  |
 
 ### Seasons
 
-| Method | Endpoint | Access | Description |
-| :--- | :--- | :--- | :--- |
-| `GET` | `/seasons` | Public | List all seasons |
-| `GET` | `/seasons/:id` | Public | Retrieve a season by ID |
-| `POST` | `/seasons` | Admin | Create a new season |
-| `PUT` | `/seasons/:id` | Admin | Update an existing season |
-| `DELETE` | `/seasons/:id` | Admin | Delete a season |
+| Method   | Endpoint       | Access | Description               |
+|:---------|:---------------|:-------|:--------------------------|
+| `GET`    | `/seasons`     | Public | List all seasons          |
+| `GET`    | `/seasons/:id` | Public | Retrieve a season by ID   |
+| `POST`   | `/seasons`     | Admin  | Create a new season       |
+| `PUT`    | `/seasons/:id` | Admin  | Update an existing season |
+| `DELETE` | `/seasons/:id` | Admin  | Delete a season           |
 
 ### Games
 
-| Method | Endpoint | Access | Description |
-| :--- | :--- | :--- | :--- |
-| `GET` | `/games` | Public | List all games |
-| `GET` | `/games/:id` | Public | Retrieve a game by ID |
-| `POST` | `/games` | Admin | Create a new game |
-| `PUT` | `/games/:id` | Admin | Update an existing game |
-| `PATCH` | `/games/:id/result` | Admin / Coach / DT / Service | Update game scores and status |
-| `DELETE` | `/games/:id` | Admin | Delete a game and trigger analytics cleanup |
+| Method   | Endpoint            | Access                       | Description                                 |
+|:---------|:--------------------|:-----------------------------|:--------------------------------------------|
+| `GET`    | `/games`            | Public                       | List all games                              |
+| `GET`    | `/games/:id`        | Public                       | Retrieve a game by ID                       |
+| `POST`   | `/games`            | Admin                        | Create a new game                           |
+| `PUT`    | `/games/:id`        | Admin                        | Update an existing game                     |
+| `PATCH`  | `/games/:id/result` | Admin / Coach / DT / Service | Update game scores and status               |
+| `DELETE` | `/games/:id`        | Admin                        | Delete a game and trigger analytics cleanup |
 
 ### Service & Health
 
-| Method | Endpoint | Access | Description |
-| :--- | :--- | :--- | :--- |
-| `GET` | `/health` | Public | Service health check |
-| `GET` | `/auth-check` | Authenticated | Verify JWT validity |
+| Method | Endpoint      | Access        | Description          |
+|:-------|:--------------|:--------------|:---------------------|
+| `GET`  | `/health`     | Public        | Service health check |
+| `GET`  | `/auth-check` | Authenticated | Verify JWT validity  |
 
 ---
 
@@ -257,24 +257,24 @@ The Management API is dockerized and deployed on an **Oracle Cloud VPS** behind 
 
 ### VPS Infrastructure
 
-| Property | Value |
-| :--- | :--- |
-| **Provider** | Oracle Cloud Infrastructure (OCI) |
-| **Region** | São Paulo (`sa-saopaulo-1`) |
-| **OS** | Ubuntu 24.04 LTS |
-| **Instance Shape** | `VM.Standard.E2.1.Micro` (1 OCPU, 1 GB RAM) |
-| **Orchestration** | Docker & Docker Compose (`management-api` on port `3000`) |
-| **Reverse Proxy** | Nginx with SSL/TLS (`nip.io`) routing `/management` → `http://management-api:3000` |
+| Property           | Value                                                                              |
+|:-------------------|:-----------------------------------------------------------------------------------|
+| **Provider**       | Oracle Cloud Infrastructure (OCI)                                                  |
+| **Region**         | São Paulo (`sa-saopaulo-1`)                                                        |
+| **OS**             | Ubuntu 24.04 LTS                                                                   |
+| **Instance Shape** | `VM.Standard.E2.1.Micro` (1 OCPU, 1 GB RAM)                                        |
+| **Orchestration**  | Docker & Docker Compose (`management-api` on port `3000`)                          |
+| **Reverse Proxy**  | Nginx with SSL/TLS (`nip.io`) routing `/management` → `http://management-api:3000` |
 
 ---
 
 ## Related Services
 
-| Repository | Responsibility |
-| :--- | :--- |
-| [`basket-stats-frontend`](https://github.com/Edgarmontenegro123/basket-stats-frontend) | React + TypeScript user interface & Swish AI assistant |
+| Repository                                                                                                   | Responsibility                                            |
+|:-------------------------------------------------------------------------------------------------------------|:----------------------------------------------------------|
+| [`basket-stats-frontend`](https://github.com/Edgarmontenegro123/basket-stats-frontend)                       | React + TypeScript user interface & Swish AI assistant    |
 | [`basket-stats-management-api-node`](https://github.com/Edgarmontenegro123/basket-stats-management-api-node) | Authentication, users, teams, players, seasons, and games |
-| [`basket-stats-analytics-api-node`](https://github.com/Edgarmontenegro123/basket-stats-analytics-api-node) | PDF box-score ETL, statistics, rankings, and AI gateway |
+| [`basket-stats-analytics-api-node`](https://github.com/Edgarmontenegro123/basket-stats-analytics-api-node)   | PDF box-score ETL, statistics, rankings, and AI gateway   |
 
 ---
 
