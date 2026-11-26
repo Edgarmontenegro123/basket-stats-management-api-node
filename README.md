@@ -1,44 +1,40 @@
 # Basket Stats - Management API
 
-Backend microservice responsible for authentication and application data management within the **Basket Stats** platform.
+Backend microservice responsible for authentication and core application data management within the **Basket Stats** platform.
 
-The service provides REST APIs for managing users, teams, players, seasons and games. It is built with **Node.js, Express and TypeScript**, using **PostgreSQL** as its database.
+The service provides REST APIs for managing users, teams, players, seasons, and games. It is built with **Node.js**, **Express 5**, and **TypeScript**, using **PostgreSQL (Supabase)** as its database.
 
-The Management API is one of the two backend services consumed by the Basket Stats frontend.
+The Management API is one of the two backend microservices consumed by the Basket Stats frontend (`basket-stats-frontend`).
 
 ---
 
 ## Responsibilities
 
-The Management API is responsible for:
-
 - User registration and authentication.
 - JWT token generation and validation.
-- Role-based authorisation.
-- Team management.
-- Player management.
-- Season management.
-- Game management.
-- Game result updates.
+- Role-based authorisation (`admin`, `coach`, `dt`, `player`, `service`).
+- CRUD management for teams, players, seasons, and games.
+- Game result updates (including automated updates triggered by the Analytics API).
 - PostgreSQL data persistence.
-- Communication with the Analytics API when related statistics need to be removed.
+- Cross-service communication with the Analytics API to clean up related statistics when games, teams, or players are deleted.
 
 ---
 
 ## Architecture
 
-The service follows a modular REST API structure based on routes, handlers, middleware and database access.
+The service follows a modular REST API architecture organised into routes, handlers, middleware, models, and database access.
 
 ```text
                     ┌──────────────────────┐
                     │      Frontend        │
+                    │  React + TypeScript  │
                     └──────────┬───────────┘
                                │
-                               │ HTTP / REST
+                               │ HTTPS / REST (/management)
                                ▼
                     ┌──────────────────────┐
                     │   Management API     │
-                    │ Node.js + Express    │
+                    │ Node.js + Express 5  │
                     │     TypeScript       │
                     └──────────┬───────────┘
                                │
@@ -46,102 +42,55 @@ The service follows a modular REST API structure based on routes, handlers, midd
                  │                           │
                  ▼                           ▼
         ┌──────────────────┐       ┌──────────────────┐
-        │    PostgreSQL    │       │   Analytics API  │
-        │                  │       │                  │
-        │ Users            │       │ Related stats    │
-        │ Teams            │       │ cleanup          │
-        │ Players          │       │                  │
-        │ Seasons          │       └──────────────────┘
-        │ Games            │
-        └──────────────────┘
+        │    Supabase      │       │   Analytics API  │
+        │   PostgreSQL     │       │                  │
+        │                  │       │ Related stats    │
+        │ • Users          │       │ cleanup          │
+        │ • Teams          │       │                  │
+        │ • Players        │       │                  │
+        │ • Seasons        │       │                  │
+        │ • Games          │       │                  │
+        └──────────────────┘       └──────────────────┘
 ```
-The application is organised into:
 
----
+### Project Structure
 
 ```text
 src/
-├── db/
-├── handlers/
-├── middleware/
-├── models/
-├── routes/
-├── index.ts
-└── server.ts
+├── db/          # PostgreSQL connection pool and schema helpers
+├── handlers/    # Business logic and database operations
+├── middleware/  # JWT authentication and role-based authorisation
+├── models/      # TypeScript interfaces and domain models
+├── routes/      # HTTP endpoint definitions and access rules
+├── index.ts     # Express app setup and middleware registration
+└── server.ts    # HTTP server entry point
 ```
-
-## Main layers
-
-- Routes — define HTTP endpoints and access rules.
-- Handlers — implement application logic and database operations.
-- Middleware — authentication and role-based authorisation.
-- Database — PostgreSQL connection and schema.
-- Models — TypeScript data structures.
 
 ---
 
 ## Main Features
 
-### Authentication
-
-The API provides:
-
-- User registration.
-- User login.
+### Authentication & Authorisation
+- User registration (`POST /auth/register`) and login (`POST /auth/login`).
 - Password hashing with `bcrypt`.
-- JWT generation.
-- JWT validation through authentication middleware.
-- Role-based access control.
-
-New users registered through the API receive the player role by default.
+- Stateless JWT generation and verification via `src/middleware/authMiddleware.ts`.
+- Role-based access control enforced at route level via `src/middleware/authoriseRoles.ts`.
+- Newly registered users receive the `player` role by default.
 
 ### Teams
-
-The API supports:
-
-- Listing teams.
-- Retrieving a team by ID.
-- Creating teams.
-- Updating teams.
-- Deleting teams.
-
-Teams cannot be deleted while they have linked players, seasons or games.
+- Full CRUD operations (`GET`, `POST`, `PUT`, `DELETE`).
+- Referential integrity protection: teams cannot be deleted while linked to players, seasons, or games.
 
 ### Players
-
-The API supports:
-
-- Listing players.
-- Retrieving a player by ID.
-- Listing players by team.
-- Creating players.
-- Updating players.
-- Deleting players.
-
-Player input includes information such as name, shirt number, position, physical data, date of birth and photo URL.
+- Full CRUD operations plus filtering by team (`GET /teams/:teamId/players`).
+- Stores full name, jersey number, position, physical metrics, date of birth, and optional photo URL.
 
 ### Seasons
-
-The API supports:
-
-- Listing seasons.
-- Retrieving a season by ID.
-- Creating seasons.
-- Updating seasons.
-- Deleting seasons.
+- Full CRUD operations for tournament/league seasons.
 
 ### Games
-
-The API supports:
-
-- Listing games.
-- Retrieving a game by ID.
-- Creating games.
-- Updating games.
-- Updating game results.
-- Deleting games.
-
-Games contain information such as participating teams, season, date, location, scores, status, friendly-match status and an optional video URL.
+- Full CRUD operations plus dedicated result updates (`PATCH /games/:id/result`).
+- Supports friendly-match flags, status tracking (`scheduled`, `completed`), venue/location, scores, and optional video URLs.
 
 ---
 
@@ -150,107 +99,83 @@ Games contain information such as participating teams, season, date, location, s
 ### Authentication
 
 | Method | Endpoint | Access | Description |
-| --- | --- | --- | --- |
+| :--- | :--- | :--- | :--- |
 | `POST` | `/auth/register` | Public | Register a new user |
-| `POST` | `/auth/login` | Public | Authenticate a user |
+| `POST` | `/auth/login` | Public | Authenticate a user and return a JWT |
 
 ### Teams
 
 | Method | Endpoint | Access | Description |
-| --- | --- | --- | --- |
-| `GET` | `/teams` | Public | List teams |
-| `GET` | `/teams/:id` | Public | Get a team |
-| `POST` | `/teams` | Admin / Coach | Create a team |
-| `PUT` | `/teams/:id` | Admin / Coach | Update a team |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/teams` | Public | List all teams |
+| `GET` | `/teams/:id` | Public | Retrieve a team by ID |
+| `POST` | `/teams` | Admin / Coach | Create a new team |
+| `PUT` | `/teams/:id` | Admin / Coach | Update an existing team |
 | `DELETE` | `/teams/:id` | Admin / Coach | Delete a team |
 
 ### Players
 
 | Method | Endpoint | Access | Description |
-| --- | --- | --- | --- |
-| `GET` | `/players` | Public | List players |
-| `GET` | `/players/:id` | Public | Get a player |
-| `GET` | `/teams/:teamId/players` | Public | List players by team |
-| `POST` | `/players` | Admin / Coach | Create a player |
-| `PUT` | `/players/:id` | Admin / Coach | Update a player |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/players` | Public | List all players |
+| `GET` | `/players/:id` | Public | Retrieve a player by ID |
+| `GET` | `/teams/:teamId/players` | Public | List players belonging to a team |
+| `POST` | `/players` | Admin / Coach | Create a new player |
+| `PUT` | `/players/:id` | Admin / Coach | Update an existing player |
 | `DELETE` | `/players/:id` | Admin / Coach | Delete a player |
 
 ### Seasons
 
 | Method | Endpoint | Access | Description |
-| --- | --- | --- | --- |
-| `GET` | `/seasons` | Public | List seasons |
-| `GET` | `/seasons/:id` | Public | Get a season |
-| `POST` | `/seasons` | Admin | Create a season |
-| `PUT` | `/seasons/:id` | Admin | Update a season |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/seasons` | Public | List all seasons |
+| `GET` | `/seasons/:id` | Public | Retrieve a season by ID |
+| `POST` | `/seasons` | Admin | Create a new season |
+| `PUT` | `/seasons/:id` | Admin | Update an existing season |
 | `DELETE` | `/seasons/:id` | Admin | Delete a season |
 
 ### Games
 
 | Method | Endpoint | Access | Description |
-| --- | --- | --- | --- |
-| `GET` | `/games` | Public | List games |
-| `GET` | `/games/:id` | Public | Get a game |
-| `POST` | `/games` | Admin | Create a game |
-| `PUT` | `/games/:id` | Admin | Update a game |
-| `PATCH` | `/games/:id/result` | Admin / Coach / DT / Service | Update game result |
-| `DELETE` | `/games/:id` | Admin | Delete a game |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/games` | Public | List all games |
+| `GET` | `/games/:id` | Public | Retrieve a game by ID |
+| `POST` | `/games` | Admin | Create a new game |
+| `PUT` | `/games/:id` | Admin | Update an existing game |
+| `PATCH` | `/games/:id/result` | Admin / Coach / DT / Service | Update game scores and status |
+| `DELETE` | `/games/:id` | Admin | Delete a game and trigger analytics cleanup |
 
-### Service Endpoints
+### Service & Health
 
 | Method | Endpoint | Access | Description |
-| --- | --- | --- | --- |
-| `GET` | `/health` | Public | API health check |
-| `GET` | `/auth-check` | Authenticated | Verify authentication |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/health` | Public | Service health check |
+| `GET` | `/auth-check` | Authenticated | Verify JWT validity |
 
 ---
 
-## Authentication and Authorisation
+## Authentication Header & Roles
 
-Protected endpoints use a JWT supplied through the Authorization header:
+Protected routes require a Bearer token in the `Authorization` header:
 
 ```http
 Authorization: Bearer <token>
 ```
-Authentication is handled by:
 
-```text
-src/middleware/authMiddleware.ts
-```
-
-Role-based access is handled by:
-
-```text
-src/middleware/authoriseRoles.ts
-```
-
-The API supports the following roles:
-
-- admin
-- coach
-- dt
-- player
-- service
-
-Access to protected operations is defined at route level using the authoriseRoles middleware.
+Supported roles:
+- `admin`
+- `coach`
+- `dt`
+- `player`
+- `service` (used internally by `analytics-api-node` to update game results)
 
 ---
 
 ## Database
 
-The Management API uses PostgreSQL through the pg package.
+The Management API connects to **Supabase PostgreSQL** via `pg` (`src/db/pool.ts`).
 
-The current database contains the following main entities:
-
-```text
-users
-teams
-players
-seasons
-games
-```
-
-The main relationships include:
+### Core Entities & Relationships
 
 ```text
 Team
@@ -264,113 +189,92 @@ Season
 Game
 ├── Home Team
 └── Away Team
-```
 
-Database access is configured through:
-
-```text
-src/db/pool.ts
+Users
 ```
 
 ---
 
-## Technologies
+## Tech Stack
 
-- `Node.js`
-- `Express`
-- `TypeScript`
-- `PostgreSQL`
-- `pg`
-- `JSON Web Tokens`
-- `bcrypt`
-- `CORS`
-- `dotenv`
+- **Runtime & Language:** Node.js, TypeScript `^6.0.3`
+- **Framework:** Express `^5.2.1`
+- **Database:** PostgreSQL (Supabase) via `pg ^8.20.0`
+- **Security & Auth:** `jsonwebtoken ^9.0.3`, `bcrypt ^6.0.0`, `cors ^2.8.6`
+- **Configuration & Dev Tooling:** `dotenv ^17.4.2`, `ts-node-dev ^2.0.0`, `tsx ^4.22.0`
 
 ---
 
 ## Environment Variables
 
-The API requires the following environment variables:
+Create a `.env` file in the project root with the following variables:
 
-```dotenv
-DATABASE_URL=
-JWT_SECRET=
-FRONTEND_URL=
-ANALYTICS_API_URL=
-PORT=
+```env
+PORT=3000
+DATABASE_URL=postgresql://<user>:<password>@<host>:<port>/<database>
+JWT_SECRET=your_jwt_secret
+FRONTEND_URL=[https://147.15.10.181.nip.io](https://147.15.10.181.nip.io)
+ANALYTICS_API_URL=http://analytics-api:3001
 ```
 
-`DATABASE_URL` is used to establish the PostgreSQL connection.
-
-`JWT_SECRET` is used to sign and validate authentication tokens.
-
-`FRONTEND_URL` defines the authorised frontend origin for CORS.
-
-`ANALYTICS_API_URL` is used when related analytics data must be removed.
-
-`PORT` defines the port used by the API. The default development port is 3001.
+- `PORT`: Listening port (`3000` in Docker Compose production; `8080` or `3000` in local development).
+- `DATABASE_URL`: PostgreSQL connection string (Supabase pooler in production).
+- `JWT_SECRET`: Secret key used to sign and verify JWT tokens.
+- `FRONTEND_URL`: Authorised CORS origin for the frontend application.
+- `ANALYTICS_API_URL`: Internal Docker network URL (`http://analytics-api:3001`) or local URL used to delete related game/team/player statistics.
 
 ---
 
-## Installation
+## Installation & Local Development
 
-Install the project dependencies:
+1. Install dependencies:
+   ```bash
+   npm install
+   ```
 
-```bash
-npm install
-```
+2. Configure your `.env` file.
 
-Configure the required environment variables in a .env file.
+3. Start the development server with hot reload:
+   ```bash
+   npm run dev
+   ```
 
-Start the development server:
+4. Build for production:
+   ```bash
+   npm run build
+   ```
 
-```bash
-npm run dev
-```
+5. Run the compiled server:
+   ```bash
+   npm start
+   ```
 
-Build the application:
-
-```bash
-npm run build
-```
-
-Start the compiled application:
-
-```bash
-npm start
-```
 ---
 
-## Deployment
+## Production Deployment
 
-The Management API is currently deployed on an **Oracle Cloud VPS**.
+The Management API is dockerized and deployed on an **Oracle Cloud VPS** behind a **Nginx** reverse proxy with HTTPS (`https://147.15.10.181.nip.io/management`).
 
 ### VPS Infrastructure
 
 | Property | Value |
-| --- | --- |
-| Provider | Oracle Cloud |
-| Region | São Paulo |
-| Operating System | Ubuntu 24.04 |
-| Instance Shape | VM.Standard.E2.1.Micro |
-| OCPU | 1 |
-| Memory | 1 GB |
-
-The Management API runs as part of the Basket Stats backend infrastructure alongside the Analytics API.
+| :--- | :--- |
+| **Provider** | Oracle Cloud Infrastructure (OCI) |
+| **Region** | São Paulo (`sa-saopaulo-1`) |
+| **OS** | Ubuntu 24.04 LTS |
+| **Instance Shape** | `VM.Standard.E2.1.Micro` (1 OCPU, 1 GB RAM) |
+| **Orchestration** | Docker & Docker Compose (`management-api` on port `3000`) |
+| **Reverse Proxy** | Nginx with SSL/TLS (`nip.io`) routing `/management` → `http://management-api:3000` |
 
 ---
 
 ## Related Services
 
-Basket Stats consists of three independent repositories:
-
 | Repository | Responsibility |
-| --- | --- |
-| Frontend | User interface and interaction |
-| Management API | Authentication and application data management |
-| Analytics API | Statistics processing and analytics |
-
-The Management API provides the application data consumed by the frontend and works alongside the Analytics API to maintain consistency between management data and statistical data.
+| :--- | :--- |
+| [`basket-stats-frontend`](https://github.com/Edgarmontenegro123/basket-stats-frontend) | React + TypeScript user interface & Swish AI assistant |
+| [`basket-stats-management-api-node`](https://github.com/Edgarmontenegro123/basket-stats-management-api-node) | Authentication, users, teams, players, seasons, and games |
+| [`basket-stats-analytics-api-node`](https://github.com/Edgarmontenegro123/basket-stats-analytics-api-node) | PDF box-score ETL, statistics, rankings, and AI gateway |
 
 ---
 
