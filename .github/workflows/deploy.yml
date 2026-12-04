@@ -20,8 +20,17 @@ jobs:
           username: ${{ secrets.SSH_USER }}
           key: ${{ secrets.SSH_KEY }}
           script: |
+            set -e
             cd ~/basket-stats-management-api-node
-            git pull origin main
+            git fetch origin main
+            git reset --hard origin/main
             cd ~
             docker compose build management-api
             docker compose up -d --force-recreate --no-deps management-api
+            sleep 5
+            STATUS=$(curl -s -o /dev/null -w '%{http_code}' https://147.15.10.181.nip.io/management/health)
+            echo "Post-deploy check HTTP Status: $STATUS"
+            if [ "$STATUS" != "200" ]; then
+              echo "Deploy verification failed! Expected 200, got $STATUS"
+              exit 1
+            fi
