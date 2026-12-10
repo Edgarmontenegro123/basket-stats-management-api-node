@@ -116,9 +116,39 @@ export const findMatchingPlayer = (
         }
     }
 
-    // Level 3: Jersey number fallback (never match on 0)
+    // Level 3: Jersey number fallback (never match on 0).
+    // Only match by jersey when there is no distinct incoming name, or when
+    // the candidate name shows reasonable similarity to avoid merging distinct players.
     if (typeof number === 'number' && number > 0) {
-        return teamPlayers.find((p) => p.number === number)
+        const sameNumberCandidates = teamPlayers.filter((p) => p.number === number)
+        if (sameNumberCandidates.length === 0) {
+            return undefined
+        }
+
+        if (!incoming.compact) {
+            return sameNumberCandidates[0]
+        }
+
+        for (const p of sameNumberCandidates) {
+            const cand = buildCompactVariants(cleanPlayerText(`${p.first_name} ${p.last_name}`))
+            if (!cand.compact) continue
+
+            const dist = Math.min(
+                levenshteinDistance(incoming.compact, cand.compact),
+                levenshteinDistance(incoming.compact, cand.reversedCompact)
+            )
+            const maxLen = Math.max(incoming.compact.length, cand.compact.length, 1)
+            const similarity = 1 - dist / maxLen
+
+            const sharesInitialOrSubstr =
+                incoming.compact[0] === cand.compact[0] ||
+                incoming.compact.includes(cand.compact) ||
+                cand.compact.includes(incoming.compact)
+
+            if (similarity >= 0.5 || (dist <= 3 && sharesInitialOrSubstr)) {
+                return p
+            }
+        }
     }
 
     return undefined
