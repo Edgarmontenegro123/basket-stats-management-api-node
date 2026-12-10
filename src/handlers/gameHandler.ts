@@ -294,7 +294,7 @@ const deleteAnalyticsStatsByGameId = async (gameId: string) => {
             )
             : ''
 
-        const response = await fetch(`${analyticsUrl}/games/${gameId}/stats`, {
+        const response = await fetch(`${analyticsUrl}/analytics/games/${gameId}/stats`, {
             method: 'DELETE',
             headers: {
                 Authorization: `Bearer ${serviceToken}`,
